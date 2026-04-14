@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>D2C × AI — 世界の事例とoverEへの実装</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/theme/white.css">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;700&family=Roboto:wght@400;700&display=swap');
+
+:root {
+  --base-white: #FFFFFF;
+  --base-gray:  #F5F5F7;
+  --text-main:  #1A1A1A;
+  --text-sub:   #333333;
+  --text-muted: #888888;
+  --navy:       #002288;
+  --blue:       #6688FF;
+  --blue-tint:  #F0F4FF;
+  --pink:       #FF2277;
+  --yellow:     #FFCC00;
+  --border:     #E8E8EC;
+  --green:      #0A7A3C;
+  --green-tint: #F0FAF4;
+}
+
+.reveal { font-family:'Noto Sans JP',sans-serif; font-size:24px; background:var(--base-white); }
+.reveal h1,.reveal h2,.reveal h3 { text-transform:none; }
+.reveal .progress { height:2px; color:var(--navy); }
+.reveal .slide-number { display:none; }
+
+/* ===== ベーススライド (16:9 / safe area) ===== */
+.slide {
+  position:relative; width:100%!important; height:100%!important;
+  padding:4.5% 7% 9% 7%!important; text-align:left!important;
+  box-sizing:border-box; background:var(--base-white);
+}
+.slide-gray { background:var(--base-gray)!important; }
+.slide-navy { background:var(--navy)!important; }
+
+.brand { position:absolute; bottom:14px; right:22px; font-family:'Roboto',sans-serif; font-size:.62em; color:var(--text-muted); letter-spacing:.06em; }
+.brand strong { color:var(--navy); font-weight:700; }
+.pg { position:absolute; bottom:14px; left:22px; font-family:'Roboto',sans-serif; font-size:.6em; color:var(--border); }
+
+/* ===== タイトル ===== */
+.title-slide { padding:7% 9%!important; text-align:left!important; position:relative; background:var(--navy)!important; box-sizing:border-box; }
+.title-slide .overline { font-family:'Roboto',sans-serif; font-size:.75em; font-weight:700; letter-spacing:.28em; text-transform:uppercase; color:var(--blue); margin:0 0 .45em; display:block; }
+.title-slide h1 { font-family:'Noto Sans JP',sans-serif; font-size:2.6em; font-weight:700; color:#fff; line-height:1.32; margin:0 0 .5em; letter-spacing:-.02em; }
+.title-slide .yellow-bar { width:48px; height:3px; background:var(--yellow); margin-bottom:.8em; }
+.title-slide .subtitle { font-size:.9em; font-weight:300; color:rgba(255,255,255,.58); line-height:1.65; margin-bottom:.5em; }
+.title-slide .date { font-family:'Roboto',sans-serif; font-size:.65em; color:rgba(255,255,255,.3); letter-spacing:.16em; }
+.title-slide .brand,.title-slide .pg { color:rgba(255,255,255,.25); }
+.title-slide .brand strong { color:rgba(255,255,255,.4); }
+
+/* ===== セクション区切り ===== */
+.section-slide { padding:7% 9%!important; text-align:left!important; position:relative; background:var(--base-gray)!important; box-sizing:border-box; }
+.section-slide .snum { font-family:'Roboto',sans-serif; font-size:7em; font-weight:700; color:#E0E0E8; line-height:1; margin-bottom:-.08em; letter-spacing:-.04em; }
+.section-slide h2 { font-family:'Noto Sans JP',sans-serif; font-size:2.1em; font-weight:700; color:var(--navy); border:none; margin:0 0 .25em; line-height:1.3; }
+.section-slide .lead { font-size:1.0em; font-weight:300; color:var(--text-sub); line-height:1.55; }
+
+/* ===== コンテンツ共通 ===== */
+.slide-hd { display:inline-block; background:var(--navy); padding:.28em .72em; margin-bottom:.52em; }
+.slide-hd span { font-family:'Roboto',sans-serif; font-size:.62em; font-weight:700; color:#fff; letter-spacing:.1em; text-transform:uppercase; }
+.key-msg { border-left:4px solid var(--navy); background:var(--base-gray); padding:.42em .82em; margin-bottom:.6em; font-size:.95em; font-weight:700; color:var(--navy); line-height:1.55; }
+.slide-title { font-size:1.65em; font-weight:700; color:var(--text-main); line-height:1.3; margin-bottom:.32em; }
+.slide-title .ac { color:var(--navy); }
+.caption { font-size:.6em; font-weight:300; color:var(--text-muted); line-height:1.45; margin-top:.25em; }
+
+/* ===== 事例カード (3列) ===== */
+.case-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin:.3em 0; }
+.case-card { background:var(--base-white); border:1px solid var(--border); border-top:3px solid var(--navy); padding:.65em .85em; }
+.case-card.blue-top { border-top-color:var(--blue); }
+.case-card.green-top { border-top-color:var(--green); }
+.case-name { font-family:'Roboto',sans-serif; font-size:.62em; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--navy); margin-bottom:.22em; }
+.case-title { font-size:.88em; font-weight:700; color:var(--text-main); line-height:1.35; margin-bottom:.3em; }
+.case-stat { font-family:'Roboto',sans-serif; font-size:1.85em; font-weight:700; color:var(--navy); line-height:1; margin:.18em 0; }
+.case-stat-label { font-size:.6em; font-weight:300; color:var(--text-muted); }
+.case-body { font-size:.72em; font-weight:300; color:var(--text-sub); line-height:1.65; }
+.case-body li { margin:.18em 0; }
+.case-tools { display:flex; flex-wrap:wrap; gap:4px; margin-top:.35em; }
+.tool-tag { font-family:'Roboto',sans-serif; font-size:.52em; font-weight:700; padding:.12em .5em; background:var(--blue-tint); color:var(--navy); border:1px solid var(--blue); border-radius:2px; }
+
+/* ===== 数値比較（横並び stat） ===== */
+.stat-row { display:grid; gap:12px; margin:.35em 0; }
+.stat-row.col-4 { grid-template-columns:repeat(4,1fr); }
+.stat-row.col-3 { grid-template-columns:repeat(3,1fr); }
+.stat-box { background:var(--base-white); border:1px solid var(--border); padding:.6em .8em; text-align:center; }
+.stat-box.navy-bg { background:var(--navy); border-color:var(--navy); }
+.stat-num { font-family:'Roboto',sans-serif; font-size:2.0em; font-weight:700; color:var(--navy); line-height:1; }
+.stat-box.navy-bg .stat-num { color:var(--yellow); }
+.stat-lbl { font-size:.6em; font-weight:300; color:var(--text-muted); margin-top:.2em; }
+.stat-box.navy-bg .stat-lbl { color:rgba(255,255,255,.6); }
+
+/* ===== 7領域マップ ===== */
+.domain-map { display:grid; grid-template-columns:repeat(4,1fr); gap:9px; margin:.3em 0; }
+.domain-card { background:var(--base-white); border:1px solid var(--border); border-top:3px solid var(--navy); padding:.55em .7em; }
+.domain-card.span2 { grid-column:span 2; }
+.domain-num { font-family:'Roboto',sans-serif; font-size:.5em; font-weight:700; color:var(--blue); letter-spacing:.1em; margin-bottom:.18em; }
+.domain-title { font-size:.78em; font-weight:700; color:var(--text-main); margin-bottom:.25em; line-height:1.3; }
+.domain-ai { font-size:.62em; font-weight:400; color:var(--text-sub); line-height:1.6; }
+.domain-ai strong { color:var(--navy); font-weight:700; }
+
+/* ===== フローチャート ===== */
+.flow { display:flex; align-items:stretch; gap:0; margin:.35em 0; }
+.flow-step { flex:1; background:var(--base-white); border:1px solid var(--border); border-left:none; padding:.55em .65em; position:relative; }
+.flow-step:first-child { border-left:1px solid var(--border); border-left:3px solid var(--navy); }
+.flow-step-num { font-family:'Roboto',sans-serif; font-size:.5em; font-weight:700; color:var(--blue); letter-spacing:.1em; margin-bottom:.12em; }
+.flow-step-title { font-size:.72em; font-weight:700; color:var(--text-main); line-height:1.3; margin-bottom:.2em; }
+.flow-step-desc { font-size:.58em; font-weight:300; color:var(--text-sub); line-height:1.6; }
+.flow-arrow { display:flex; align-items:center; padding:0 4px; font-family:'Roboto',sans-serif; font-size:1.1em; color:var(--blue); font-weight:700; flex-shrink:0; }
+
+/* ===== ツール比較 ===== */
+.tool-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:.3em 0; }
+.tool-card { background:var(--blue-tint); border:1px solid var(--blue); padding:.6em .8em; }
+.tool-card.navy-card { background:var(--navy); border-color:var(--navy); }
+.tool-name { font-family:'Roboto',sans-serif; font-size:.78em; font-weight:700; color:var(--navy); margin-bottom:.2em; }
+.tool-card.navy-card .tool-name { color:var(--yellow); }
+.tool-desc { font-size:.68em; font-weight:300; color:var(--text-sub); line-height:1.6; }
+.tool-card.navy-card .tool-desc { color:rgba(255,255,255,.7); }
+.tool-use { font-size:.6em; font-weight:700; color:var(--navy); margin-top:.25em; }
+.tool-card.navy-card .tool-use { color:var(--yellow); }
+
+/* ===== 2列カード ===== */
+.two-col { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:.3em 0; }
+.d-card { background:var(--base-white); border:1px solid var(--border); border-top:3px solid var(--navy); padding:.65em .85em; }
+.d-card.blue-top { border-top-color:var(--blue); }
+.d-card.tint { background:var(--blue-tint); border-top-color:var(--blue); }
+.d-card.wide { grid-column:1/-1; }
+.d-card-lbl { font-family:'Roboto',sans-serif; font-size:.52em; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--text-muted); margin-bottom:.28em; }
+.d-card-lbl .n { color:var(--navy); }
+.d-card-title { font-size:.88em; font-weight:700; color:var(--text-main); margin-bottom:.25em; line-height:1.35; }
+.d-card ul { padding-left:1em; margin:0; font-size:.78em; color:var(--text-sub); font-weight:300; line-height:1.72; }
+.d-card li { margin:.18em 0; }
+
+/* ===== CTA ===== */
+.cta-wrap { background:var(--navy); padding:.82em 1.3em; margin-top:.42em; text-align:center; }
+.cta-wrap .cta-lead { font-size:.75em; font-weight:300; color:rgba(255,255,255,.55); margin-bottom:.3em; }
+.cta-wrap .cta-email { font-family:'Roboto',sans-serif; font-size:1.4em; font-weight:700; color:var(--yellow); letter-spacing:.04em; margin-bottom:.22em; }
+.cta-wrap .cta-name { font-size:.85em; font-weight:700; color:#fff; }
+.cta-badge { display:inline-block; background:var(--pink); padding:.14em .62em; font-size:.7em; font-weight:700; color:#fff; margin-bottom:.4em; letter-spacing:.04em; }
+
+.bottom-bar { margin-top:.52em; padding:.5em .9em; background:var(--navy); font-size:.88em; font-weight:700; color:#fff; text-align:center; }
+.bottom-bar .yl { color:var(--yellow); }
+
+/* ===== ビフォーアフター行 ===== */
+.ba-row { display:flex; gap:8px; margin:.18em 0; align-items:center; }
+.ba-before { font-size:.68em; font-weight:300; color:var(--text-muted); flex:1; line-height:1.5; }
+.ba-arrow { font-family:'Roboto',sans-serif; font-size:.9em; color:var(--blue); font-weight:700; flex-shrink:0; }
+.ba-after { font-size:.7em; font-weight:700; color:var(--navy); flex:1; line-height:1.5; }
+</style>
+</head>
+<body>
+<div class="reveal"><div class="slides">
+
+<!-- ========== 1. タイトル ========== -->
+<section class="title-slide" data-background-color="#002288">
+  <span class="overline">D2C × AI — Case Studies &amp; Demo</span>
+  <h1>AI活用事例と<br>overEへの実装提案</h1>
+  <div class="yellow-bar"></div>
+  <p class="subtitle">
+    世界のD2C最前線事例 × AIエージェント自動化デモ × 課題解決実装<br>
+    売上・顧客体験・運用効率を同時に向上させるAI活用の全体像
+  </p>
+  <p class="date">2026.04.14</p>
+  <div class="brand"><strong>overE</strong> × AI Implementation</div>
+  <div class="pg">01 / 21</div>
+</section>
+
+<!-- ========== Section 01 ========== -->
+<section class="section-slide">
+  <div class="snum">01</div>
+  <h2>D2C × AI 世界の最前線事例</h2>
+  <p class="lead">「AIフル活用」がD2Cの新しいスタンダードになっている</p>
+  <div class="brand"><strong>overE</strong> × AI</div>
+  <div class="pg">02 / 21</div>
+</section>
+
+<!-- ========== 3. Medvi事例 ========== -->
+<section class="slide">
+  <div class="slide-hd"><span>Case 01 &nbsp;/&nbsp; Medvi — D2C Telehealth</span></div>
+  <div class="key-msg">2人体制・$20K投資スタートから、Year1で売上$401M（約650億円）・利益$65M。AIが「1人企業」を実現した最強のソロモデル</div>
+  <div class="slide-title"><span class="ac">Medvi</span> — ソロ2人体制でYear1 $401M達成</div>
+  <div class="case-grid">
+    <div class="case-card">
+      <div class="case-name">Before</div>
+      <div class="case-title">リソースゼロのスタート</div>
+      <div class="case-body">
+        <ul style="padding-left:1em">
+          <li>投資額: $20,000のみ</li>
+          <li>従業員: 0人（兄弟2人体制）</li>
+          <li>オフィス: なし（トレーラーハウス）</li>
+          <li>インフラ: 白紙状態</li>
+        </ul>
+      </div>
+    </div>
+    <div class="case-card blue-top">
+      <div class="case-name">After — Year 1</div>
+      <div class="case-stat">$401M</div>
+      <div class="case-stat-label">売上（約650億円）</div>
+      <div class="case-body" style="margin-top:.3em">
+        <ul style="padding-left:1em">
+          <li>利益: $65M（マージン16.2%）</li>
+          <li>顧客数: 250,000人</li>
+          <li>Month1: 300顧客 → Month2: 1,300顧客</li>
+          <li>2026年 run rate: <strong style="color:var(--navy)">$1.8B</strong></li>
+        </ul>
+      </div>
+    </div>
+    <div class="case-card">
+      <div class="case-name">AI Tools Used</div>
+      <div class="case-title">完全自動化の構成</div>
+      <div class="case-tools" style="margin-bottom:.3em">
+        <span class="tool-tag">ChatGPT</span>
+        <span class="tool-tag">Claude</span>
+        <span class="tool-tag">Midjourney</span>
+        <span class="tool-tag">Runway</span>
+        <span class="tool-tag">ElevenLabs</span>
+      </div>
+      <div class="case-body">
+        <ul style="padding-left:1em">
+          <li><strong>ChatGPT:</strong> コード生成・自動化スクリプト</li>
+          <li><strong>Claude:</strong> 商品コピー・広告文言</li>
+          <li><strong>Midjourney/Runway:</strong> 広告画像・動画</li>
+          <li><strong>ElevenLabs + AI Agent:</strong> 24/7 CS完全自動化</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <p class="caption">Source: NYT (2026/4/2) / X: @kayvonj — 商品登録・広告出稿・顧客対応・運用をほぼ全自動化</p>
+  <div class="brand"><strong>overE</strong> × AI</div>
+  <div class="pg">03 / 21</div>
+</section>
+
+<!-- ========== 4. Luna & Sage事例 ========== -->
+<section class="slide slide-gray">
+  <div class="slide-hd"><span>Case 02 &nbsp;/&nbsp; Luna &amp; Sage — D2C Home Goods</span></div>
+  <div class="key-msg">年間$42,000の撮影コストを80%削減し、CVR +28%・新規顧客 +45%・追加収益$253K。コスト削減が売上最大化の好循環を生んだ</div>
+  <div class="slide-title"><span class="ac">Luna &amp; Sage</span> — AI画像生成でコスト80%削減・売上拡大</div>
+  <div class="stat-row col-4" style="margin-bottom:.35em">
+    <div class="stat-box navy-bg">
+      <div class="stat-num">80%</div>
+      <div class="stat-lbl">撮影コスト削減<br>$42K → $8.4K</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-num" style="color:var(--navy)">+45%</div>
+      <div class="stat-lbl">新規顧客獲得増</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-num" style="color:var(--navy)">+28%</div>
+      <div class="stat-lbl">CVR向上<br>1.8% → 2.3%</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-num" style="color:var(--navy)">$253K</div>
+      <div class="stat-lbl">追加収益<br>（AI直接貢献 $185K）</div>
+    </div>
+  </div>
+  <div class="two-col">
+    <div class="d-card tint">
+      <div class="d-card-lbl"><span class="n">AI Tool</span> — MindStudio</div>
+      <div class="d-card-title">No-code AI画像ワークフロー</div>
+      <ul>
+        <li>基礎写真1枚からバリエーション自動生成</li>
+        <li>背景除去・商品画像最適化を自動処理</li>
+        <li>Shopifyと直接連携し商品ページを自動更新</li>
+        <li>従来の撮影・編集工数をほぼゼロに圧縮</li>
+      </ul>
+    </div>
+    <div class="d-card">
+      <div class="d-card-lbl">成功の構造</div>
+      <div class="d-card-title">コスト削減 → 売上最大化の好循環</div>
+      <ul>
+        <li>削減した撮影費 → 広告費・SKU拡充に再投資</li>
+        <li>画像品質向上 → CVR改善・AOV +$12向上</li>
+        <li>量産体制確立 → 広告クリエイティブ量産が可能に</li>
+        <li>商品ラインナップ拡大 → 新規顧客獲得 +45%</li>
+      </ul>
+    </div>
+  </div>
+  <p class="caption">Source: MindStudio公式ケーススタディ — Shopify D2C（ホームグッズ）での実証事例</p>
+  <div class="brand"><strong>overE</strong> × AI</div>
+  <div class="pg">04 / 21</div>
+</section>
+
+<!-- ========== 5. AE氏事例 ========== -->
+<section class="slide">
+  <div class="slide-hd"><span>Case 03 &nbsp;/&nbsp; @scalingszn — D2C Portfolio $100M</span></div>
+  <div class="key-msg">1人のクリエイティブディレクター + 最小チームで年商$100M規模をAIワークフロー80%自動化でリーン運用。マージン向上と燃え尽き防止を両立</div>
+  <div class="slide-title"><span class="ac">AE氏</span> — 少数精鋭 × AI自動化で年商$100M達成</div>
+  <div class="case-grid">
+    <div class="case-card">
+      <div class="case-name">課題 / Before</div>
+      <div class="case-title">人的ボトルネックとチーム肥大化リスク</div>
+      <div class="case-body">
+        <ul style="padding-left:1em">
+          <li>クリエイティブ制作に人材依存</li>
+          <li>サポート対応でチームが疲弊</li>
+          <li>スケール = 人員増 の固定観念</li>
+          <li>運用コスト増大・マージン悪化</li>
+        </ul>
+      </div>
+    </div>
+    <div class="case-card blue-top">
+      <div class="case-name">解決 / After</div>
+      <div class="case-title">AIで80%自動化・リーン経営を実現</div>
+      <div class="case-body">
+        <ul style="padding-left:1em">
+          <li>業務の<strong style="color:var(--navy)">80%</strong>をAIワークフローで自動化</li>
+          <li>サポートチケット<strong style="color:var(--navy)">90%</strong>自動対応（Gorgias + GPT）</li>
+          <li>年商$100M規模をオーバーヘッド最小で運用</li>
+          <li>マージン向上 + 燃え尽き防止を両立</li>
+        </ul>
+      </div>
+    </div>
+    <div class="case-card">
+      <div class="case-name">AI Tools Used</div>
+      <div class="case-tools" style="margin-bottom:.3em">
+        <span class="tool-tag">ChatGPT</span>
+        <span class="tool-tag">Claude</span>
+        <span class="tool-tag">Gorgias</span>
+        <span class="tool-tag">Klaviyo</span>
+        <span class="tool-tag">Zapier</span>
+      </div>
+      <div class="case-body">
+        <ul style="padding-left:1em">
+          <li><strong>ChatGPT + Claude:</strong> クリエイティブフック・ブランドボイス</li>
+          <li><strong>Gorgias + ChatGPT:</strong> CSチケット90%自動化</li>
+          <li><strong>Klaviyo:</strong> メール/SMS自動化</li>
+          <li><strong>Zapier:</strong> ツール間連携・自動トリガー</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <p class="caption">Source: X: @scalingszn — 自社Shopify系D2Cポートフォリオでの実証</p>
+  <div class="brand"><strong>overE</strong> × AI</div>
+  <div class="pg">05 / 21</div>
+</section>
+
+<!-- ========== 6. 3社比較まとめ ========== -->
+<section class="slide slide-gray">
+  <div class="slide-hd"><span>Case Summary &nbsp;/&nbsp; 3社 数値比較</span></div>
+  <div class="key-msg">3社に共通するのは「AIで少人数でもスケールできる」という事実。重要なのはツールではなく、業務を自動化する「設計」である</div>
+  <div class="slide-title">D2C × AI <span class="ac">3社の共通点</span></div>
+  <div class="stat-row col-3" style="margin-bottom:.3em">
+    <div class="stat-box navy-bg">
+      <div class="stat-num">$401M</div>
+      <div class="stat-lbl">Medvi Year1売上<br>2人体制 / $20K スタート</div>
+    </div>
+    <div class="stat-box navy-bg">
+      <div class="stat-num">80%</div>
+      <div class="stat-lbl">Luna &amp; Sage 撮影コスト削減<br>→ 追加収益 $253K</div>
+    </div>
+    <div class="stat-box navy-bg">
+      <div class="stat-num">90%</div>
+      <div class="stat-lbl">AE氏 CS自動化率<br>年商 $100M をリーン運用</div>
+    </div>
+  </div>
+  <div class="domain-map" style="grid-template-columns:repeat(3,1fr)">
+    <div class="domain-card">
+      <div class="domain-num">共通点 01</div>
+      <div class="domain-title">人員増加ゼロでスケール</div>
+      <div class="domain-ai">チームを増やさずにAIが業務を代替。<strong>少人数 × AI = 大企業を超える生産性</strong></div>
+    </div>
+    <div class="domain-card">
+      <div class="domain-num">共通点 02</div>
+      <div class="domain-title">複数AIツールの組み合わせ</div>
+      <div class="domain-ai">単一ツールではなく<strong>ChatGPT + Claude + 専門ツール</strong>を目的別に使い分け</div>
+    </div>
+    <div class="domain-card">
+      <div class="domain-num">共通点 03</div>
+      <div class="domain-title">自動化 → 再投資のサイクル</div>
+      <div class="domain-ai">削減したコストと時間を<strong>新規獲得・商品開発・広告</strong>に再投資し加速</div>
+    </div>
+  </div>
+  <div class="bottom-bar">overEに同じ設計を実装する —— <span class="yl">次のパートで具体的な7領域を提示する</span></div>
+  <div class="brand"><strong>overE</strong> × AI</div>
+  <div class="pg">06 / 21</div>
+</section>
+
+<!-- ========== Section 02 ========== -->
+<section class="section-slide">
+  <div class="snum">02</div>
+  <h2>overE × AI &mdash; 7つの業務領域</h2>
+  <p class="lead">どの業務から自動化するか。優先度と効果を整理する</p>
+  <div class="brand"><strong>overE</strong> × AI</div>
+  <div class="pg">07 / 21</div>
+</section>
+
+<!-- ========== 7. 7領域マップ ========== -->
+<section class="slide">
+  <div class="slide-hd"><span>Section 02 &nbsp;/&nbsp; overE AI Roadmap</span></div>
+  <div class="key-msg">overEの7業務領域すべてにAI適用が可能。まず「顧客レビュー分析」と「CS効率化」から着手し、PDCAで全領域へ展開する</div>
+  <div class="slide-title">overE <span class="ac">AI活用ロードマップ</span> — 7領域</div>
+  <div class="domain-map">
+    <div class="domain-card">
+      <div class="domain-num">領域 01</div>
+      <div class="domain-title">研修・マニュアル整備</div>
+      <div class="domain-ai"><strong>Claude / GPT</strong>で業務マニュアルを自動生成。動画台本→eラーニング化まで一気通貫</div>
+    </div>
+    <div class="domain-card">
+      <div class="domain-num">領域 02</div>
+      <div class="domain-title">売上・市場・顧客レビュー分析</div>
+      <div class="domain-ai"><strong>AI Deep Research</strong>でレビュー自動集計→戦略レポート→Slack/Gmail通知まで全自動</div>
+    </div>
+    <div class="domain-card">
+      <div class="domain-num">領域 03</div>
+      <div class="domain-title">データ × MD・企画</div>
+      <div class="domain-ai">売上・在庫データをAIが分析し<strong>MD提案・仕入れ判断</strong>を自動レポート化</div>
+    </div>
+    <div class="domain-card">
+      <div class="domain-num">領域 04</div>
+      <div class="domain-title">サイズ・品質チェック体制</div>
+      <div class="domain-ai"><strong>AIビジョン + チェックリストBot</strong>で品質基準の自動判定・異常検知を実現</div>
+    </div>
+    <div class="domain-card">
+      <div class="domain-num">領域 05</div>
+      <div class="domain-title">CS効率化・顧客満足向上</div>
+      <div class="domain-ai"><strong>ElevenLabs + RAG Bot</strong>で一次対応を完全自動化。有人対応は複雑案件のみに絞る</div>
+    </div>
+    <div class="domain-card">
+      <div class="domain-num">領域 06</div>
+      <div class="domain-title">ECページ・機能改善</div>
+      <div class="domain-ai"><strong>Claude Code + V0</strong>でLP・商品ページを仕様書から自動生成。A/Bテスト実装も高速化</div>
+    </div>
+    <div class="domain-card span2">
+      <div class="domain-num">領域 07</div>
+      <div class="domain-title">デジマ・広告配信の効率化</div>
+      <div class="domain-ai"><strong>Claude / GPT</strong>で広告コピー量産。<strong>Midjourney / Runway</strong>でバナー・動画自動生成。<strong>Meta/Google広告API</strong>連携でPDCAを自動化。クリエイティブコストを最大80%削減</div>
+    </div>
+  </div>
+  <p class="caption">優先実装推奨: 領域02（顧客レビュー）→ 領域05（CS）→ 領域07（広告）の順でROIが高い</p>
+  <div class="brand"><strong>overE</strong> × AI</div>
+  <div class="pg">08 / 21</div>
+</section>
+
+<!-- ========== Section 03 ========== -->
+<section class="section-slide">
+  <div class="snum">03</div>
+  <h2>AIエージェント自動化デモ</h2>
+  <p class="lead">顧客レビュー分析 / SNS投稿 / Web構築 / チャットボット</p>
+  <div class="brand"><strong>overE</strong> × AI</div>
+  <div class="pg">09 / 21</div>
+</section>
+
+<!-- ========== 9. 顧客レビューフロー ========== -->
+<section class="slide">
+  <div class="slide-hd"><span>Demo 01 &nbsp;/&nbsp; 顧客レビュー自動化フロー</span></div>
+  <div class="key-msg">レビュー収集→分析→戦略レポート→通知まで、人手ゼロで自動完結。毎週月曜8時に最新レポートが届く状態を構築する</div>
+  <div class="slide-title">顧客レビュー <span class="ac">5ステップ自動化</span></div>
+  <div class="flow" style="margin-bottom:.4em">
+    <div class="flow-step" style="border-left:3px solid var(--navy)">
+      <div class="flow-step-num">STEP 01</div>
+      <div class="flow-step-title">Deep Research</div>
+      <div class="flow-step-desc">Amazon・自社EC・SNSのレビューをAIが自動収集。ネガポジ・評価軸を分類</div>
+    </div>
+    <div class="flow-arrow">&#8594;</div>
+    <div class="flow-step">
+      <div class="flow-step-num">STEP 02</div>
+      <div class="flow-step-title">スケジュール登録</div>
+      <div class="flow-step-desc">毎週・毎月のトリガーを設定。定期実行で常に最新データを反映</div>
+    </div>
+    <div class="flow-arrow">&#8594;</div>
+    <div class="flow-step">
+      <div class="flow-step-num">STEP 03</div>
+      <div class="flow-step-title">Excelシート生成</div>
+      <div class="flow-step-desc">レビューデータを構造化。商品別・評価別・時系列でシート自動作成</div>
+    </div>
+    <div class="flow-arrow">&#8594;</div>
+    <div class="flow-step">
+      <div class="flow-step-num">STEP 04</div>
+      <div class="flow-step-title">戦略レポート生成</div>
+      <div class="flow-step-desc">AIが課題抽出→改善施策→優先順位付きアクションプランをレポート化</div>
+    </div>
+    <div class="flow-arrow">&#8594;</div>
+    <div class="flow-step">
+      <div class="flow-step-num">STEP 05</div>
+      <div class="flow-step-title">Gmail / Slack通知</div>
+      <div class="flow-step-desc">ExcelシートとレポートをZapier経由で担当者へ自動配信。承認不要で完結</div>
+    </div>
+  </div>
+  <div class="two-col">
+    <div class="d-card tint">
+      <div class="d-card-lbl">使用ツール</div>
+      <ul>
+        <li><strong>Perplexity / Claude Deep Research:</strong> レビュー収集・分析</li>
+        <li><strong>Make / Zapier:</strong> スケジュール登録・トリガー管理</li>
+        <li><strong>Google Sheets API:</strong> Excelシート自動生成・更新</li>
+        <li><strong>Gmail API / Slack Webhook:</strong> 自動通知配信</li>
+      </ul>
+    </div>
+    <div class="d-card">
+      <div class="d-card-lbl">期待効果</div>
+      <ul>
+        <li>レポート作成工数: 週4h → <strong style="color:var(--navy)">0h（完全自動）</strong></li>
+        <li>レビュー対応速度: 月次 → <strong style="color:var(--navy)">週次に短縮</strong></li>
+        <li>改善施策の実行速度: 最大3倍向上</li>
+        <li>顧客の声を商品・CS・広告に即反映</li>
+      </ul>
+    </div>
+  </div>
+  <p class="caption">デモ素材: EC_顧客レビュー分析プロンプト（別途配布）</p>
+  <div class="brand"><strong>overE</strong> × AI</div>
+  <div class="pg">10 / 21</div>
+</section>
+
+<!-- ========== 10. SNS分析→投稿自動化 ========== -->
+<section class="slide slide-gray">
+  <div class="slide-hd"><span>Demo 02 &nbsp;/&nbsp; Instagram分析 → 投稿自動生成</span></div>
+  <div class="key-msg">Instagramのエンゲージメントデータを分析し、最適な投稿文をLLMが生成。スケジュール設定まで含めてSNS運用を自動化する</div>
+  <div class="slide-title">SNS運用 <span class="ac">自動化フロー</span></div>
+  <div class="flow" style="margin-bottom:.4em">
+    <div class="flow-step" style="border-left:3px solid var(--navy)">
+      <div class="flow-step-num">INPUT</div>
+      <div class="flow-step-title">Instagram分析データ</div>
+      <div class="flow-step-desc">リーチ・保存率・エンゲージ率・コメントをAPIで自動取得</div>
+    </div>
+    <div class="flow-arrow">&#8594;</div>
+    <div class="flow-step">
+      <div class="flow-step-num">ANALYZE</div>
+      <div class="flow-step-title">AIトレンド分析</div>
+      <div class="flow-step-desc">高パフォーマンス投稿の共通点・ハッシュタグ・投稿時間帯を抽出</div>
+    </div>
+    <div class="flow-arrow">&#8594;</div>
+    <div class="flow-step">
+      <div class="flow-step-num">GENERATE</div>
+      <div class="flow-step-title">LLMで投稿生成</div>
+      <div class="flow-step-desc">Claude / GPTがブランドボイスを維持した投稿文・キャプション・ハッシュタグを生成</div>
+    </div>
+    <div class="flow-arrow">&#8594;</div>
+    <div class="flow-step">
+      <div class="flow-step-num">SCHEDULE</div>
+      <div class="flow-step-title">最適時間に自動投稿</div>
+      <div class="flow-step-desc">エンゲージメントが高い時間帯にBuffer / Later経由で自動スケジューリング</div>
+    </div>
+  </div>
+  <div class="two-col">
+    <div class="d-card">
+      <div class="d-card-lbl">使用ツール</div>
+      <ul>
+        <li><strong>Instagram Graph API:</strong> インサイトデータ自動取得</li>
+        <li><strong>Claude / GPT-4o:</strong> 投稿文・キャプション生成</li>
+        <li><strong>Buffer / Later:</strong> スケジュール自動投稿</li>
+        <li><strong>Make:</strong> 全工程の自動トリガー管理</li>
+      </ul>
+    </div>
+    <div class="d-card">
+      <div class="d-card-lbl">期待効果</div>
+      <ul>
+        <li>SNS運用工数: 週15h → <strong style="color:var(--navy)">週1h（方針確認のみ）</strong></li>
+        <li>投稿頻度を維持しながら担当者負荷ゼロ</li>
+        <li>データドリブンな投稿でエンゲージ率向上</li>
+        <li>A/Bテスト投稿の自動生成・評価も可能</li>
+      </ul>
+    </div>
+  </div>
+  <p class="caption">デモ素材: Instagram分析データ → 投稿自動生成プロンプト（別途配布）</p>
+  <div class="brand"><strong>overE</strong> × AI</div>
+  <div class="pg">11 / 21</div>
+</section>
+
+<!-- ========== Section 04 ========== -->
+<section class="section-slide">
+  <div class="snum">04</div>
+  <h2>Webサイト構築デモ</h2>
+  <p class="lead">Claude Code × V0 × Sitch — 仕様書からWebサイトを自動構築</p>
+  <div class="brand"><strong>overE</strong> × AI</div>
+  <div class="pg">12 / 21</div>
+</section>
+
+<!-- ========== 12. Web構築ツール ========== -->
+<section class="slide">
+  <div class="slide-hd"><span>Demo 03 &nbsp;/&nbsp; AIによるWebサイト構築</span></div>
+  <div class="key-msg">「仕様書を書く → AIがコードを生成する」だけでWebサイトが完成する時代。制作コストと期間を従来の1/5以下に圧縮できる</div>
+  <div class="slide-title">Web構築 <span class="ac">推奨ツール選定</span></div>
+  <div class="tool-grid">
+    <div class="tool-card navy-card">
+      <div class="tool-name">Claude Code</div>
+      <div class="tool-desc">仕様書・要件定義書を読ませるとHTML/CSS/JSを自動生成。既存コードの改修・機能追加にも対応。</div>
+      <div class="tool-use">用途: バックエンド連携・複雑な機能実装・LP改修</div>
+    </div>
+    <div class="tool-card">
+      <div class="tool-name">V0 (by Vercel)</div>
+      <div class="tool-desc">テキストや画像からフロントエンドUIを瞬時に生成。React/Tailwind準拠。デプロイまでワンクリック。</div>
+      <div class="tool-use">用途: 商品ページ・LP・管理画面のフロントエンド</div>
+    </div>
+    <div class="tool-card">
+      <div class="tool-name">Sitch / shadcn</div>
+      <div class="tool-desc">FigmaライクなUIでコンポーネント設計。shadcn/uiはデザインシステム特化のUIライブラリ。高品質なデザインを高速実装。</div>
+      <div class="tool-use">用途: デザイン一貫性の確保・コンポーネント管理</div>
+    </div>
+  </div>
+  <div class="two-col" style="margin-top:.35em">
+    <div class="d-card tint">
+      <div class="d-card-lbl">構築フロー（overE適用例）</div>
+      <ul>
+        <li>要件・デザイン仕様書をMarkdownで作成</li>
+        <li>Claude Codeに読み込ませてHTMLを自動生成</li>
+        <li>V0でUIコンポーネントを視覚的に調整</li>
+        <li>Vercelへ1コマンドでデプロイ・URL共有</li>
+      </ul>
+    </div>
+    <div class="d-card">
+      <div class="d-card-lbl">期待効果</div>
+      <ul>
+        <li>LP制作: 2週間 → <strong style="color:var(--navy)">1〜2日に短縮</strong></li>
+        <li>制作コスト: 外注30〜80万 → <strong style="color:var(--navy)">ほぼゼロ</strong></li>
+        <li>A/Bテスト用バリアント量産が可能に</li>
+        <li>デザイン修正の即日対応・高速PDCA</li>
+      </ul>
+    </div>
+  </div>
+  <p class="caption">参考: shadcn/ui — https://www.shadcn.net/ja &nbsp;/&nbsp; V0 — https://v0.dev &nbsp;/&nbsp; Claude Code — anthropic.com</p>
+  <div class="brand"><strong>overE</strong> × AI</div>
+  <div class="pg">13 / 21</div>
+</section>
+
+<!-- ========== 13. AIチャットボット ========== -->
+<section class="slide slide-gray">
+  <div class="slide-hd"><span>Demo 04 &nbsp;/&nbsp; AI チャットボット &amp; 音声CS</span></div>
+  <div class="key-msg">ElevenLabsの音声AIとRAGチャットボットを組み合わせ、24/7のCS対応を自動化。有人対応は複雑・高額案件の10%のみに集中できる</div>
+  <div class="slide-title">CS自動化 <span class="ac">3つのデモ</span></div>
+  <div class="case-grid">
+    <div class="case-card">
+      <div class="case-name">Demo A</div>
+      <div class="case-title">CS音声チャットボット<br>（ElevenLabs）</div>
+      <div class="case-body">
+        <ul style="padding-left:1em">
+          <li>自然な日本語音声でユーザーと会話</li>
+          <li>注文状況・返品・サイズ相談を自動対応</li>
+          <li>FAQデータベース + 商品情報をRAGで参照</li>
+          <li>Medvi事例でCS完全自動化を実現した構成</li>
+        </ul>
+      </div>
+      <div class="case-tools" style="margin-top:.3em">
+        <span class="tool-tag">ElevenLabs</span>
+        <span class="tool-tag">Claude</span>
+        <span class="tool-tag">RAG</span>
+      </div>
+    </div>
+    <div class="case-card blue-top">
+      <div class="case-name">Demo B</div>
+      <div class="case-title">マーケ広告文<br>自動生成Bot</div>
+      <div class="case-body">
+        <ul style="padding-left:1em">
+          <li>商品情報を入力 → 複数バリアントの広告文を即生成</li>
+          <li>ターゲット別・プラットフォーム別に最適化</li>
+          <li>A/Bテスト用フックを10種類同時生成</li>
+          <li>ブランドボイスを学習してトーン統一</li>
+        </ul>
+      </div>
+      <div class="case-tools" style="margin-top:.3em">
+        <span class="tool-tag">Claude</span>
+        <span class="tool-tag">GPT-4o</span>
+        <span class="tool-tag">Zapier</span>
+      </div>
+    </div>
+    <div class="case-card">
+      <div class="case-name">Demo C</div>
+      <div class="case-title">バナー広告<br>画像自動生成</div>
+      <div class="case-body">
+        <ul style="padding-left:1em">
+          <li>商品画像1枚 → バリエーションバナーを自動生成</li>
+          <li>サイズ別（Meta/Google/LINE）に自動リサイズ</li>
+          <li>季節・キャンペーン別の背景切り替えも自動化</li>
+          <li>Luna &amp; Sageが80%コスト削減を実現した構成</li>
+        </ul>
+      </div>
+      <div class="case-tools" style="margin-top:.3em">
+        <span class="tool-tag">MindStudio</span>
+        <span class="tool-tag">Midjourney</span>
+        <span class="tool-tag">Runway</span>
+      </div>
+    </div>
+  </div>
+  <p class="caption">いずれも本日デモ実施予定。実際の動作を確認いただけます。</p>
+  <div class="brand"><strong>overE</strong> × AI</div>
+  <div class="pg">14 / 21</div>
+</section>
+
+<!-- ========== Section 05 ========== -->
+<section class="section-slide">
+  <div class="snum">05</div>
+  <h2>AI × 広告文・研修マニュアル</h2>
+  <p class="lead">コンテンツ制作の工数を最大90%削減する実践的な活用法</p>
+  <div class="brand"><strong>overE</strong> × AI</div>
+  <div class="pg">15 / 21</div>
+</section>
+
+<!-- ========== 15. 広告文生成 ========== -->
+<section class="slide">
+  <div class="slide-hd"><span>Section 05 &nbsp;/&nbsp; AI広告文生成</span></div>
+  <div class="key-msg">広告コピーの生成速度を人手の20倍に。AIが顧客インサイトを学習し、ブランドボイスを保ちながら無数のバリアントを量産する</div>
+  <div class="slide-title">広告文 <span class="ac">AI生成フロー</span></div>
+  <div class="flow" style="margin-bottom:.38em">
+    <div class="flow-step" style="border-left:3px solid var(--navy)">
+      <div class="flow-step-num">01</div>
+      <div class="flow-step-title">ブランドボイス設定</div>
+      <div class="flow-step-desc">既存の高CVR広告・商品コンセプトをAIに学習させてトーン統一</div>
+    </div>
+    <div class="flow-arrow">&#8594;</div>
+    <div class="flow-step">
+      <div class="flow-step-num">02</div>
+      <div class="flow-step-title">顧客インサイト入力</div>
+      <div class="flow-step-desc">レビュー分析・SNS分析のデータをプロンプトに組み込む</div>
+    </div>
+    <div class="flow-arrow">&#8594;</div>
+    <div class="flow-step">
+      <div class="flow-step-num">03</div>
+      <div class="flow-step-title">バリアント一括生成</div>
+      <div class="flow-step-desc">フック×ボディ×CTA の組み合わせで20〜50パターンを瞬時に生成</div>
+    </div>
+    <div class="flow-arrow">&#8594;</div>
+    <div class="flow-step">
+      <div class="flow-step-num">04</div>
+      <div class="flow-step-title">A/Bテスト→最適化</div>
+      <div class="flow-step-desc">実績データをフィードバックしてAIが次回生成の精度を向上</div>
+    </div>
+  </div>
+  <div class="two-col">
+    <div class="d-card tint">
+      <div class="d-card-lbl">生成できる広告コンテンツ</div>
+      <ul>
+        <li>Meta（Facebook / Instagram）広告文 &amp; フック</li>
+        <li>Google検索広告 / P-MAX 見出し・説明文</li>
+        <li>LINE・メルマガ・LPのボディコピー</li>
+        <li>商品タイトル・説明文（Amazon / Shopify）</li>
+      </ul>
+    </div>
+    <div class="d-card">
+      <div class="d-card-lbl">工数・コスト比較</div>
+      <ul>
+        <li>コピーライター外注: 1本1〜3万円 / 3〜7日</li>
+        <li>AI生成: <strong style="color:var(--navy)">20パターン / 5分 / ほぼゼロコスト</strong></li>
+        <li>月間広告文: 20本 → <strong style="color:var(--navy)">200本以上に量産可能</strong></li>
+        <li>クリエイティブコスト最大80%削減（AE氏実績）</li>
+      </ul>
+    </div>
+  </div>
+  <p class="caption">ツール推奨: Claude Sonnet（広告文）/ GPT-4o（バリアント量産）/ Jasper（Shopify連携）</p>
+  <div class="brand"><strong>overE</strong> × AI</div>
+  <div class="pg">16 / 21</div>
+</section>
+
+<!-- ========== 16. 研修・マニュアル ========== -->
+<section class="slide slide-gray">
+  <div class="slide-hd"><span>Section 05 &nbsp;/&nbsp; AI × 研修・マニュアル整備</span></div>
+  <div class="key-msg">業務マニュアルの作成・更新・研修化をAIが代替。新人が即戦力になるまでの期間を短縮し、属人化を解消する</div>
+  <div class="slide-title">研修・マニュアル <span class="ac">AI作成フロー</span></div>
+  <div class="case-grid">
+    <div class="case-card">
+      <div class="case-name">Step 01</div>
+      <div class="case-title">業務フロー録音→テキスト化</div>
+      <div class="case-body">
+        <ul style="padding-left:1em">
+          <li>業務担当者が作業しながら録音</li>
+          <li>Whisper / Notion AI で自動文字起こし</li>
+          <li>「口頭の暗黙知」をそのまま文章化</li>
+        </ul>
+      </div>
+    </div>
+    <div class="case-card blue-top">
+      <div class="case-name">Step 02</div>
+      <div class="case-title">AIがマニュアル構造化</div>
+      <div class="case-body">
+        <ul style="padding-left:1em">
+          <li>Claudeが目的・手順・注意点に整理</li>
+          <li>図解・フローチャート形式に自動変換</li>
+          <li>更新・バージョン管理も自動化</li>
+        </ul>
+      </div>
+    </div>
+    <div class="case-card">
+      <div class="case-name">Step 03</div>
+      <div class="case-title">eラーニング化・研修Bot</div>
+      <div class="case-body">
+        <ul style="padding-left:1em">
+          <li>マニュアルをRAGで検索可能な社内Botに</li>
+          <li>新人が質問 → AIが即回答（24/7対応）</li>
+          <li>理解度チェック問題も自動生成</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="two-col" style="margin-top:.3em">
+    <div class="d-card">
+      <div class="d-card-lbl">使用ツール</div>
+      <ul>
+        <li><strong>Whisper / Notion AI:</strong> 録音→文字起こし</li>
+        <li><strong>Claude:</strong> マニュアル構造化・文章整形</li>
+        <li><strong>Notion / Confluence:</strong> ドキュメント管理</li>
+        <li><strong>カスタムRAG Bot:</strong> 社内Q&amp;A自動化</li>
+      </ul>
+    </div>
+    <div class="d-card">
+      <div class="d-card-lbl">期待効果</div>
+      <ul>
+        <li>マニュアル作成: 1本40h → <strong style="color:var(--navy)">4h（90%削減）</strong></li>
+        <li>新人立ち上がり期間: 3ヶ月 → <strong style="color:var(--navy)">1ヶ月に短縮</strong></li>
+        <li>属人化解消 → 退職リスク低下</li>
+        <li>更新コスト: ほぼゼロで常に最新版維持</li>
+      </ul>
+    </div>
+  </div>
+  <p class="caption">ツール推奨: Claude Sonnet（文章構造化）/ Notion AI（ドキュメント管理）/ Loom + Whisper（動画教材化）</p>
+  <div class="brand"><strong>overE</strong> × AI</div>
+  <div class="pg">17 / 21</div>
+</section>
+
+<!-- ========== Section 06 ========== -->
+<section class="section-slide">
+  <div class="snum">06</div>
+  <h2>overE × AI 課題解決事例</h2>
+  <p class="lead">overEの実データを使ったAIエージェント実装デモ</p>
+  <div class="brand"><strong>overE</strong> × AI</div>
+  <div class="pg">18 / 21</div>
+</section>
+
+<!-- ========== 18. overE課題解決 ========== -->
+<section class="slide">
+  <div class="slide-hd"><span>Section 06 &nbsp;/&nbsp; overE AI Agent 実装事例</span></div>
+  <div class="key-msg">overEの顧客レビューデータを使い、AIエージェントが課題を自動特定・改善策を提案・実行トリガーまで設定する実装を本日デモする</div>
+  <div class="slide-title">overE <span class="ac">顧客レビュー課題解決</span> AIエージェント</div>
+  <div class="flow" style="margin-bottom:.38em">
+    <div class="flow-step" style="border-left:3px solid var(--navy)">
+      <div class="flow-step-num">INPUT</div>
+      <div class="flow-step-title">overEの<br>顧客レビューデータ</div>
+      <div class="flow-step-desc">EC・SNS・CSログのリアルデータをAIに投入</div>
+    </div>
+    <div class="flow-arrow">&#8594;</div>
+    <div class="flow-step">
+      <div class="flow-step-num">ANALYZE</div>
+      <div class="flow-step-title">AI Deep Research<br>課題特定</div>
+      <div class="flow-step-desc">ネガティブレビューのパターン・頻出クレーム・改善優先度を自動抽出</div>
+    </div>
+    <div class="flow-arrow">&#8594;</div>
+    <div class="flow-step">
+      <div class="flow-step-num">REPORT</div>
+      <div class="flow-step-title">戦略レポート<br>自動生成</div>
+      <div class="flow-step-desc">課題別アクションプラン・担当部署・期待KPIを含むレポートを出力</div>
+    </div>
+    <div class="flow-arrow">&#8594;</div>
+    <div class="flow-step">
+      <div class="flow-step-num">EXECUTE</div>
+      <div class="flow-step-title">Gmail / Slack<br>自動通知 + 実行</div>
+      <div class="flow-step-desc">レポート＋ExcelシートをチームへZapier経由で自動配信</div>
+    </div>
+  </div>
+  <div class="case-grid" style="margin-top:.3em">
+    <div class="case-card">
+      <div class="case-name">課題例 A</div>
+      <div class="case-title">サイズ感のクレームが急増</div>
+      <div class="case-body" style="font-size:.65em">AIが「サイズ表記の不一致」を特定 → 商品ページ修正指示 + CS対応テンプレートを自動生成</div>
+    </div>
+    <div class="case-card blue-top">
+      <div class="case-name">課題例 B</div>
+      <div class="case-title">リピート率が特定商品で低下</div>
+      <div class="case-body" style="font-size:.65em">購入後レビューとCLTV相関をAIが分析 → 梱包・品質改善の優先アクションを提案</div>
+    </div>
+    <div class="case-card">
+      <div class="case-name">課題例 C</div>
+      <div class="case-title">CS問い合わせが特定時期に集中</div>
+      <div class="case-body" style="font-size:.65em">FAQ Bot自動強化 + 特定ページへの導線改善を即日実装。CS工数を週10h削減</div>
+    </div>
+  </div>
+  <p class="caption">本日デモ: overEの実データを使ったリアルタイム課題解決エージェントの動作確認</p>
+  <div class="brand"><strong>overE</strong> × AI</div>
+  <div class="pg">19 / 21</div>
+</section>
+
+<!-- ========== 20. 経営層 知識統一 ========== -->
+<section class="slide slide-gray">
+  <div class="slide-hd"><span>Section 06 &nbsp;/&nbsp; 経営層への提供価値</span></div>
+  <div class="key-msg">「AIでここまでできるんだ」という体感を経営層が共有することが、全社AI活用の加速に不可欠である</div>
+  <div class="slide-title"><span class="ac">経営層が得るもの</span> — AI活用事例インプット</div>
+  <div class="case-grid">
+    <div class="case-card">
+      <div class="case-name">提供価値 01</div>
+      <div class="case-title">「AIでここまでできる」の体感</div>
+      <div class="case-body">
+        <ul style="padding-left:1em">
+          <li>Medvi $401M / Luna &amp; Sage 80%削減の事実</li>
+          <li>デモを見て「これはうちにも使える」と判断できる</li>
+          <li>抽象的な「AI活用」から具体的な「この業務に使う」へ</li>
+        </ul>
+      </div>
+    </div>
+    <div class="case-card blue-top">
+      <div class="case-name">提供価値 02</div>
+      <div class="case-title">経営層のAI知識レベルを統一</div>
+      <div class="case-body">
+        <ul style="padding-left:1em">
+          <li>「ChatGPTを使っている人」と「まだの人」の差を解消</li>
+          <li>共通言語（AI用語・ツール名・活用領域）の確立</li>
+          <li>意思決定の速度と質を揃える</li>
+        </ul>
+      </div>
+    </div>
+    <div class="case-card">
+      <div class="case-name">提供価値 03</div>
+      <div class="case-title">ROI試算で投資判断を加速</div>
+      <div class="case-body">
+        <ul style="padding-left:1em">
+          <li>7領域ごとのコスト削減・売上向上の試算</li>
+          <li>「何から始めるか」の優先順位が明確に</li>
+          <li>3ヶ月ロードマップで具体的なゴールを設定</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="brand"><strong>overE</strong> × AI</div>
+  <div class="pg">20 / 21</div>
+</section>
+
+<!-- ========== 21. CTA ========== -->
+<section class="slide">
+  <div class="slide-hd"><span>Next Action &nbsp;/&nbsp; overE × AI 導入ステップ</span></div>
+  <div class="key-msg">まず顧客レビュー自動化（領域02）とCS自動化（領域05）から着手し、4週間以内に初期成果を確認する</div>
+  <div class="slide-title">今日から始める <span class="ac">3ステップ</span></div>
+  <div class="two-col">
+    <div class="d-card blue-top">
+      <div class="d-card-lbl"><span class="n">Week 1〜2</span> &nbsp;/ 優先実装</div>
+      <div class="d-card-title">顧客レビュー自動分析を稼働</div>
+      <ul>
+        <li>overEのレビューデータを投入・フロー設定</li>
+        <li>週次自動レポートをGmail / Slackへ配信</li>
+        <li>CS FAQボットのRAG設定・テスト</li>
+        <li>Instagram分析→投稿生成の初回テスト</li>
+      </ul>
+    </div>
+    <div class="d-card blue-top">
+      <div class="d-card-lbl"><span class="n">Week 3〜4</span> &nbsp;/ 拡張実装</div>
+      <div class="d-card-title">広告・LP・研修マニュアルへ展開</div>
+      <ul>
+        <li>広告文AI生成フローの本番稼働</li>
+        <li>Claude Code × V0でLPの高速改修テスト</li>
+        <li>主要業務マニュアル3本をAIで作成</li>
+        <li>4週間後にROI検証・次四半期計画策定</li>
+      </ul>
+    </div>
+  </div>
+  <div class="cta-wrap">
+    <div class="cta-badge">無償診断 受付中</div>
+    <p class="cta-lead">overEの業務データを使ったAI活用診断・実装支援のご相談</p>
+    <div class="cta-email">ryousuke.nishi89@gmail.com</div>
+    <div class="cta-name">Ryousuke Nishi &mdash; AI業務効率化コンサルタント</div>
+  </div>
+  <div class="brand"><strong>overE</strong> × AI</div>
+  <div class="pg">21 / 21</div>
+</section>
+
+</div></div>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.js"></script>
+<script>
+Reveal.initialize({
+  width: 1920, height: 1080,
+  margin: 0, minScale: 0.1, maxScale: 3.0,
+  hash: true,
+  controls: true, controlsLayout: 'bottom-right',
+  progress: true,
+  transition: 'fade', transitionSpeed: 'slow',
+  center: false,
+  keyboard: true, touch: true,
+});
+</script>
+</body>
+</html>
